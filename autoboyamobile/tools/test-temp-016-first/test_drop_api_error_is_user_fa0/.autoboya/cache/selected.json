@@ -1,0 +1,8 @@
+{
+  "test-user": [
+    {
+      "id": 123,
+      "courseName": "Test"
+    }
+  ]
+}

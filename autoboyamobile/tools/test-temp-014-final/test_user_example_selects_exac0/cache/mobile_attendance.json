@@ -1,0 +1,26 @@
+{
+  "25377121": {
+    "1|2026-10-16 10:00:00": {
+      "sign": true,
+      "signout": true,
+      "last_confirmed_checkin": 1,
+      "school_checked_at": 1792209602000
+    },
+    "2|2026-10-16 10:00:00": {
+      "sign": false,
+      "signout": false,
+      "last_confirmed_checkin": 4,
+      "school_checked_at": 1792209602000
+    },
+    "10|2099-10-10 10:00:00": {
+      "sign": false,
+      "signout": false,
+      "school_checked_at": 1792209602000
+    },
+    "11|2099-10-10 10:00:00": {
+      "sign": false,
+      "signout": false,
+      "school_checked_at": 1792209602000
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "25377121": [
+    {
+      "course_id": 7,
+      "course_start": "2026-10-16 23:00:00",
+      "before": 1,
+      "after": 4,
+      "school_checkin": 4,
+      "school_attendance": "缺勤",
+      "detected_at": 1792468740000
+    },
+    {
+      "course_id": 7,
+      "course_start": "2026-10-16 23:00:00",
+      "before": 4,
+      "after": 1,
+      "school_checkin": 1,
+      "school_attendance": "通过",
+      "detected_at": 1792468740000
+    }
+  ]
+}

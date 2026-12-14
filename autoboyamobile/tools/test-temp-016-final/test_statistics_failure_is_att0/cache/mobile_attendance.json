@@ -1,0 +1,10 @@
+{
+  "25377121": {
+    "20|2099-10-10 10:00:00": {
+      "sign": false,
+      "signout": false,
+      "last_counted_attendance": 1,
+      "school_checked_at": 123
+    }
+  }
+}

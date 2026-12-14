@@ -1,0 +1,37 @@
+{
+  "checked_at": "2026-10-30 14:44:48 +0800",
+  "results": [
+    {
+      "url": "https://d.buaa.edu.cn/",
+      "status": 302,
+      "seconds": 1.506,
+      "server": "none",
+      "redirect": "https://d.buaa.edu.cn/login",
+      "bytes": 50
+    },
+    {
+      "url": "https://bykc.buaa.edu.cn/",
+      "status": 200,
+      "seconds": 1.581,
+      "server": "***",
+      "redirect": "",
+      "bytes": 1456
+    },
+    {
+      "url": "https://d.buaa.edu.cn/https/77726476706e69737468656265737421f2ee4a9f69327d517f468ca88d1b203b/",
+      "status": 302,
+      "seconds": 2.503,
+      "server": "none",
+      "redirect": "https://d.buaa.edu.cn/login",
+      "bytes": 50
+    },
+    {
+      "url": "https://d.buaa.edu.cn/https/77726476706e69737468656265737421e3e44ed225256951300d8db9d6562d/login",
+      "status": 200,
+      "seconds": 1.523,
+      "server": "none",
+      "redirect": "",
+      "bytes": 8323
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "username": "test-user",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": true,
+    "campus": "北京"
+  }
+]

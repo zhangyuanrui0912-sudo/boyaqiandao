@@ -1,0 +1,12 @@
+{
+  "file": "AutoBoyaMobile-0.1.5.apk",
+  "bytes": 21925422,
+  "sha256": "43308bdfa85194a6c7ef9f1029f5e3c5930a522c32a074ac6dfd60a35ddd85a4",
+  "version": "0.1.5",
+  "version_code": 6,
+  "v2_signature_verified": true,
+  "same_signer_as_014": true,
+  "zipalign_16kb_verified": true,
+  "python_source_match": true,
+  "python_tests_passed": 209
+}

@@ -1,0 +1,15 @@
+{
+  "25377121": {
+    "global_until": 1792209661.0,
+    "courses": {
+      "10|2026-10-17 12:00:00": {
+        "uncertain": false,
+        "last": 1792209660.0,
+        "until": 1792209661.0,
+        "blocked": false,
+        "transient_failures": 0,
+        "reason": "not open"
+      }
+    }
+  }
+}

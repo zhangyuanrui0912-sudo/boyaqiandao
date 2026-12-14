@@ -1,0 +1,17 @@
+{
+  "25377121": {
+    "7|2026-10-16 23:00:00": {
+      "sign": true,
+      "signout": true,
+      "last_counted_attendance": 1,
+      "school_checked_at": 0
+    }
+  },
+  "25377122": {
+    "7|2026-10-16 23:00:00": {
+      "sign": false,
+      "signout": false,
+      "school_checked_at": 0
+    }
+  }
+}

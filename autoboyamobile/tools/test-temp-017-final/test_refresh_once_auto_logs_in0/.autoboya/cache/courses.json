@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1001,
+    "courseName": "课程",
+    "coursePosition": "",
+    "selected": false,
+    "courseStartDate": null,
+    "courseEndDate": null,
+    "courseSelectStartDate": null,
+    "courseSelectEndDate": null,
+    "courseCurrentCount": null,
+    "courseMaxCount": null,
+    "courseSignConfig": {}
+  }
+]

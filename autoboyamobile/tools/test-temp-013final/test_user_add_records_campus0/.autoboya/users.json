@@ -1,0 +1,9 @@
+[
+  {
+    "username": "23370001",
+    "password_ref": "keyring",
+    "unsafe_password": false,
+    "enabled": true,
+    "campus": "杭州"
+  }
+]

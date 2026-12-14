@@ -1,0 +1,24 @@
+{
+  "25377121": [
+    {
+      "course_id": 10,
+      "opening": "2026-10-17 12:00:00",
+      "call_at_ms": 1792209600000,
+      "basis": "业务调用",
+      "result": "CourseNotOpen",
+      "elapsed_ms": 0,
+      "finished_at_ms": 1792209600000,
+      "offset_ms": 0
+    },
+    {
+      "course_id": 10,
+      "opening": "2026-10-17 12:00:00",
+      "call_at_ms": 1792209659000,
+      "basis": "业务调用",
+      "result": "CourseNotOpen",
+      "elapsed_ms": 0,
+      "finished_at_ms": 1792209659000,
+      "offset_ms": 59000
+    }
+  ]
+}

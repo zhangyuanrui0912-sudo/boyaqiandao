@@ -1,0 +1,35 @@
+[
+  {
+    "id": 1001,
+    "courseName": "自主签到课程",
+    "selected": true,
+    "courseSelectStartDate": "2026-05-20 08:00:00",
+    "courseSelectEndDate": "2026-05-20 09:00:00",
+    "courseCurrentCount": 1,
+    "courseMaxCount": 20,
+    "courseSignConfig": "{\"signPointList\":[{\"lat\":39.981,\"lng\":116.344,\"radius\":8}]}"
+  },
+  {
+    "id": 1002,
+    "courseName": "常规签到课程",
+    "selected": false,
+    "courseSelectStartDate": "2026-05-20 08:00:00",
+    "courseSelectEndDate": "2026-05-20 09:00:00",
+    "courseCurrentCount": 1,
+    "courseMaxCount": 20,
+    "courseSignConfig": ""
+  },
+  {
+    "id": 1003,
+    "courseName": "其他方面课程",
+    "courseNewKind2": {
+      "kindName": "其他方面"
+    },
+    "selected": false,
+    "courseSelectStartDate": "2026-05-20 08:00:00",
+    "courseSelectEndDate": "2026-05-20 09:00:00",
+    "courseCurrentCount": 1,
+    "courseMaxCount": 20,
+    "courseSignConfig": "{\"signPointList\":[{\"lat\":39.981,\"lng\":116.344,\"radius\":8}]}"
+  }
+]

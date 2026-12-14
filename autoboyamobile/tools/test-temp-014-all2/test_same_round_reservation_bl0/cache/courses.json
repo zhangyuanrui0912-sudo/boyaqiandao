@@ -1,0 +1,52 @@
+[
+  {
+    "id": 1,
+    "courseName": "美育课程1",
+    "courseNewKind2": {
+      "kindName": "美育"
+    },
+    "courseStartDate": "2099-10-10 10:00:00",
+    "courseSelectStartDate": "2000-01-01 00:00:00",
+    "courseSelectEndDate": "2099-01-01 00:00:00",
+    "courseCurrentCount": 0,
+    "courseMaxCount": 100,
+    "courseSignConfig": {
+      "signPointList": [
+        {
+          "lat": 40,
+          "lng": 116,
+          "radius": 8
+        }
+      ],
+      "signStartDate": "2000-01-01 00:00:00",
+      "signEndDate": "2099-01-01 00:00:00",
+      "signOutStartDate": "2000-01-01 00:00:00",
+      "signOutEndDate": "2099-01-01 00:00:00"
+    }
+  },
+  {
+    "id": 2,
+    "courseName": "美育课程2",
+    "courseNewKind2": {
+      "kindName": "美育"
+    },
+    "courseStartDate": "2099-10-10 10:00:00",
+    "courseSelectStartDate": "2000-01-01 00:00:00",
+    "courseSelectEndDate": "2099-01-01 00:00:00",
+    "courseCurrentCount": 0,
+    "courseMaxCount": 100,
+    "courseSignConfig": {
+      "signPointList": [
+        {
+          "lat": 40,
+          "lng": 116,
+          "radius": 8
+        }
+      ],
+      "signStartDate": "2000-01-01 00:00:00",
+      "signEndDate": "2099-01-01 00:00:00",
+      "signOutStartDate": "2000-01-01 00:00:00",
+      "signOutEndDate": "2099-01-01 00:00:00"
+    }
+  }
+]

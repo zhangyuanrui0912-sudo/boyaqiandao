@@ -1,0 +1,14 @@
+[
+  {
+    "username": "u1",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": true
+  },
+  {
+    "username": "u2",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": true
+  }
+]

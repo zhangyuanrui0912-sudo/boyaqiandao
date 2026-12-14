@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+android {
+    namespace 'cn.autoboya.mobile'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'cn.autoboya.mobile'
+        minSdk 26
+        targetSdk 36
+        versionCode 8
+        versionName '0.1.7'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    signingConfigs {
+        local {
+            storeFile rootProject.file('signing/mobile-local.jks')
+            storePassword 'autoboya-local'
+            keyAlias 'mobile'
+            keyPassword 'autoboya-local'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.local }
+        release { minifyEnabled false; signingConfig signingConfigs.local }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    buildFeatures { buildConfig true }
+}
+chaquopy {
+    defaultConfig {
+        version '3.13'
+        buildPython 'C:/Users/Lenovo/Documents/python.exe'
+        pip {
+            install 'cryptography==42.0.8'
+            install 'httpx==0.28.1'
+        }
+    }
+}

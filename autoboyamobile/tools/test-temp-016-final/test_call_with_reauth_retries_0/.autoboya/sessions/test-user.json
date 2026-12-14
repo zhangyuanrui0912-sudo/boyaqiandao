@@ -1,0 +1,11 @@
+{
+  "bykc_token": "new-token",
+  "cookies": [
+    {
+      "name": "CASTGC",
+      "value": "new",
+      "domain": "sso.buaa.edu.cn",
+      "path": "/"
+    }
+  ]
+}

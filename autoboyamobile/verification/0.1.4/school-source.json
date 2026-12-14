@@ -1,0 +1,11 @@
+{
+  "url": "https://bykc.buaa.edu.cn/app.2eaada008ac9cc203317.js",
+  "sha256": "155dc3c03154da54a37f70f049700dd1e78a158bcafaab61e75c83f25ed3d9ca",
+  "checked_date": "2026-10-27",
+  "access": "public static JavaScript; no login or school mutation",
+  "attendance_field": "checkin",
+  "passed_value": 1,
+  "absent_value": 4,
+  "separate_assessment_field": "pass",
+  "excerpt": "school-attendance-excerpt.js"
+}

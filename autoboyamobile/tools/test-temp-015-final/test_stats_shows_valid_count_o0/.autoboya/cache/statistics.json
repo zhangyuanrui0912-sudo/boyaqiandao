@@ -1,0 +1,17 @@
+{
+  "test-user": {
+    "statistical": {
+      "60|博雅课程": {
+        "55|德育": {
+          "assessmentCount": 2,
+          "selectAssessmentCount": 1
+        },
+        "56|美育": {
+          "assessmentCount": 1,
+          "selectAssessmentCount": 0
+        }
+      }
+    },
+    "validCount": 3
+  }
+}

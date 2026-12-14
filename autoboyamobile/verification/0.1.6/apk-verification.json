@@ -1,0 +1,19 @@
+{
+  "apk": "C:\\Users\\Lenovo\\Desktop\\博雅课程\\autoboyamobile\\dist\\AutoBoyaMobile-0.1.6.apk",
+  "bytes": 21925422,
+  "sha256": "ffc29c7087c185ef1fe1522de998767926e93d0c9f00e8e841ad0be610bb3a4c",
+  "versionName": "0.1.6",
+  "versionCode": 7,
+  "certificate_sha256": "d8053bb1a79cb74d1941c7c0620bade044fd1800363acd0d8d5538cdca03e9f4",
+  "signature_matches_0_1_5": true,
+  "zipalign_16k_passed": true,
+  "embedded_sources_match": {
+    "mobile_attendance.py": true,
+    "mobile_engine.py": true,
+    "mobile_license.py": true,
+    "mobile_network.py": true,
+    "mobile_rush.py": true,
+    "mobile_statistics.py": true
+  },
+  "device_tested": false
+}

@@ -1,0 +1,17 @@
+{
+  "test-user": [
+    {
+      "id": 123,
+      "courseName": "Test",
+      "courseSignConfig": {
+        "signPointList": [
+          {
+            "lat": 40.0,
+            "lng": 116.0,
+            "radius": 10
+          }
+        ]
+      }
+    }
+  ]
+}

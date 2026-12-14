@@ -1,0 +1,16 @@
+
+=================================== ERRORS ====================================
+______________ ERROR collecting tests/test_school_attendance.py _______________
+ImportError while importing test module 'C:\Users\Lenovo\Desktop\博雅课程\autoboyamobile\tests\test_school_attendance.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+..\..\..\Documents\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_school_attendance.py:6: in <module>
+    import mobile_engine as engine
+E   ModuleNotFoundError: No module named 'mobile_engine'
+=========================== short test summary info ===========================
+ERROR tests/test_school_attendance.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.26s

@@ -1,0 +1,33 @@
+{
+  "25377121": {
+    "scope": "2026-09-01 00:00:00|2027-01-31 23:59:59",
+    "courses": {
+      "3|2099-10-10 10:00:00": {
+        "id": 3,
+        "courseName": "德育课程3",
+        "courseNewKind2": {
+          "kindName": "德育"
+        },
+        "courseStartDate": "2099-10-10 10:00:00",
+        "courseSelectStartDate": "2000-01-01 00:00:00",
+        "courseSelectEndDate": "2099-01-01 00:00:00",
+        "courseCurrentCount": 0,
+        "courseMaxCount": 100,
+        "courseSignConfig": {
+          "signPointList": [
+            {
+              "lat": 40,
+              "lng": 116,
+              "radius": 8
+            }
+          ],
+          "signStartDate": "2026-10-17 11:00:00",
+          "signEndDate": "2026-10-17 13:00:00",
+          "signOutStartDate": "2099-01-01 00:00:00",
+          "signOutEndDate": "2099-01-01 00:00:00"
+        },
+        "_mobile_school_checked_at": 1792209540000
+      }
+    }
+  }
+}

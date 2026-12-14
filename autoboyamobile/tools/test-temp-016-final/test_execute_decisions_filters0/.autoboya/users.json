@@ -1,0 +1,16 @@
+[
+  {
+    "username": "beijing-user",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": true,
+    "campus": "北京"
+  },
+  {
+    "username": "hangzhou-user",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": true,
+    "campus": "杭州"
+  }
+]

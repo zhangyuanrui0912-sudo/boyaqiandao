@@ -1,0 +1,32 @@
+{
+  "25377121": [
+    {
+      "id": 7,
+      "courseName": "美育课程7",
+      "courseNewKind2": {
+        "kindName": "德育"
+      },
+      "courseStartDate": "2026-10-16 23:00:00",
+      "courseSelectStartDate": "2000-01-01 00:00:00",
+      "courseSelectEndDate": "2099-01-01 00:00:00",
+      "courseCurrentCount": 0,
+      "courseMaxCount": 100,
+      "courseSignConfig": {
+        "signPointList": [
+          {
+            "lat": 40,
+            "lng": 116,
+            "radius": 8
+          }
+        ],
+        "signStartDate": "2026-10-16 22:50:00",
+        "signEndDate": "2026-10-16 23:20:00",
+        "signOutStartDate": "2026-10-16 23:40:00",
+        "signOutEndDate": "2026-10-17 00:10:00"
+      },
+      "courseEndDate": "2026-10-16 23:40:00",
+      "checkin": 4,
+      "_mobile_school_checked_at": 1792209540000
+    }
+  ]
+}

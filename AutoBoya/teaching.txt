@@ -1,0 +1,177 @@
+AutoBoya 日常使用教程
+学号：25377121
+项目目录：C:\Users\Lenovo\Desktop\博雅课程\AutoBoya
+使用 PowerShell；启动脚本固定使用独立 Python，无需 Conda 或虚拟环境。
+
+1. 打开 PowerShell，进入项目
+
+每次新开 PowerShell，先执行：
+
+cd "C:\Users\Lenovo\Desktop\博雅课程\AutoBoya"
+
+2. 添加账号（首次使用；已添加则跳过）
+
+北京校区执行：
+
+.\autoboya-local.cmd user add 25377121 --campus 北京
+
+杭州校区执行下面这条，两个校区选其一：
+
+.\autoboya-local.cmd user add 25377121 --campus 杭州
+
+看到 Password:，输入统一认证密码并按 Enter。
+输入时不显示字符，密码默认保存到 Windows 凭据系统。
+修改密码或校区时，重新执行对应的 user add 命令。
+
+3. 登录并刷新课程
+
+.\autoboya-local.cmd login 25377121
+
+如果要求验证码：
+① 用资源管理器打开 CAPTCHA image: 后的图片路径。
+② 回到 PowerShell，在 CAPTCHA: 后输入验证码，按 Enter。
+看到 Logged in 表示登录成功，然后执行：
+
+.\autoboya-local.cmd courses refresh --user 25377121
+
+4. 启动自动选课、自动签到、自动签退
+
+.\autoboya-local.cmd run
+
+这一条命令同时开启三项功能，不需要分别启动：
+自动选课：到选课时间后，尝试选择满足规则的课程。
+自动签到：对已选的自主签到课程，在签到时间窗口内提交签到。
+自动签退：对已选的自主签到课程，在签退时间窗口内提交签退。
+你自己手动选过的自主签到课程，刷新后也会纳入自动签到、签退。
+
+看到 Started autoboya in background pid=... 表示进程已启动。
+程序启动时刷新数据，之后每小时刷新、每分钟扫描一次操作窗口。
+自动选课成功后，签到和签退会在后续扫描中按课程时间执行。
+
+自动选课条件：
+- 已到选课时间，缓存显示还有名额。
+- 属于自主签到课程，有签到点配置。
+- 分类不是“其他方面”。
+- 符合账号设置的校区。
+
+常规签到或没有签到点配置的课程，程序不会自动选课、签到或签退。
+签到、签退由程序在配置的签到点范围内随机生成坐标后提交。
+该版本不能指定只抢某一门课，也没有单独只开签到、关闭自动选课的命令。
+run 处理全部启用账号；如果只添加了 25377121，就只处理该账号。
+同账号同课程业务选课失败达到 3 次后，会停止自动重试该课程。
+课程数据每小时刷新，因此不能保证抢到瞬间满员或刚释放名额的热门课。
+
+运行期间电脑需要保持开机、联网、未休眠。
+关闭 PowerShell 不会停止后台；不要重复执行 run。
+重启电脑后需要重新启动，当前没有设置开机自启动。
+
+5. 查看选课、签到情况
+
+刷新当前账号的数据：
+
+.\autoboya-local.cmd courses refresh --user 25377121
+
+查看已选课程：
+
+.\autoboya-local.cmd selected --user 25377121
+
+查看课程类型统计：
+
+.\autoboya-local.cmd stats --user 25377121
+
+查看后台日志：
+
+.\autoboya-local.cmd logs tail --lines 100
+
+automation heartbeat 表示后台在扫描，不代表已签到成功。
+签到、签退最终结果请在博雅系统的对应课程记录中核对。
+
+6. 停止自动化
+
+.\autoboya-local.cmd stop
+
+这会同时停止自动选课、自动签到和自动签退。
+看到 Stop requested 后，通常约一分钟内退出；网络请求耗时可能延长。
+再次 run 前，应等待旧进程退出。
+
+登录过期或后台要求验证码时：
+先 stop 并等待退出，再执行第 3 步登录、刷新，最后执行 run。
+
+7. 以后日常直接使用
+
+首次添加账号、登录完成后，每次电脑重启或已停止后台，执行：
+
+cd "C:\Users\Lenovo\Desktop\博雅课程\AutoBoya"
+.\autoboya-local.cmd courses refresh --user 25377121
+.\autoboya-local.cmd run
+
+刷新时如提示登录或验证码，先按第 3 步处理。
+如果后台已在运行，不要再次 run，查看结果即可：
+
+cd "C:\Users\Lenovo\Desktop\博雅课程\AutoBoya"
+.\autoboya-local.cmd selected --user 25377121
+.\autoboya-local.cmd logs tail --lines 100
+
+不需要自动化时执行：
+
+.\autoboya-local.cmd stop
+
+8. 不启用自动化，只手动操作
+
+手动模式不需要启动后台。每次只执行你需要的命令。
+不要执行 run 或 run-once；它们会启用自动操作。
+
+① 进入项目；如果之前开过后台，先停止并等待退出：
+
+cd "C:\Users\Lenovo\Desktop\博雅课程\AutoBoya"
+.\autoboya-local.cmd stop
+
+② 首次使用先按第 2 步添加账号。需要登录时执行：
+
+.\autoboya-local.cmd login 25377121
+
+③ 刷新数据，查看当前可选课程：
+
+.\autoboya-local.cmd courses refresh --user 25377121
+.\autoboya-local.cmd courses list --only-selectable
+
+从列表中找到课程 ID。下面的 123456 是示例，请替换成目标课程 ID。
+查看课程详情，确认名称、时间和校区：
+
+.\autoboya-local.cmd courses show 10085 --json
+
+④ 手动选课：
+
+.\autoboya-local.cmd select 10085 --user 25377121 --yes
+
+--yes 表示确认提交真实选课请求；手动选课不会按账号校区自动过滤。
+执行后查看已选课程：
+
+.\autoboya-local.cmd selected --user 25377121
+
+⑤ 到签到时间后，手动签到：
+
+.\autoboya-local.cmd courses refresh --user 25377121
+.\autoboya-local.cmd sign 123456 --user 25377121
+
+⑥ 到签退时间后，手动签退：
+
+.\autoboya-local.cmd courses refresh --user 25377121
+.\autoboya-local.cmd signout 123456 --user 25377121
+
+签到、签退要求账号已选该课程、有签到点配置，并处于对应时间窗口。
+程序按课程配置生成签到坐标并提交；常规签到或无签到点课程请使用官方流程。
+最终是否成功，以博雅系统中的课程记录为准。
+
+⑦ 如需退课，在允许退课的时间内执行：
+
+.\autoboya-local.cmd courses refresh --user 25377121
+.\autoboya-local.cmd drop 123456 --user 25377121 --yes
+
+⑧ 查看最新已选课程和统计：
+
+.\autoboya-local.cmd courses refresh --user 25377121
+.\autoboya-local.cmd selected --user 25377121
+.\autoboya-local.cmd stats --user 25377121
+
+纯手动模式下，程序不会替你等待签到或签退时间，需要到时间后自行执行命令。

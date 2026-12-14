@@ -1,0 +1,20 @@
+[
+  {
+    "username": "22375080",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": true
+  },
+  {
+    "username": "23371098",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": true
+  },
+  {
+    "username": "disabled",
+    "password_ref": "unsafe-file",
+    "unsafe_password": true,
+    "enabled": false
+  }
+]

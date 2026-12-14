@@ -1,0 +1,15 @@
+{
+  "25377121": [
+    {
+      "course_id": 10,
+      "opening": "2026-10-17 12:00:00",
+      "call_at_ms": 1792209600000,
+      "basis": "HTTP发送前",
+      "request_at_ms": 1792209600013,
+      "result": "接口成功",
+      "elapsed_ms": 250,
+      "finished_at_ms": 1792209600250,
+      "offset_ms": 13
+    }
+  ]
+}

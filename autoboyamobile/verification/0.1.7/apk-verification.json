@@ -1,0 +1,18 @@
+{
+  "versionName": "0.1.7",
+  "versionCode": 8,
+  "bytes": 21925422,
+  "sha256": "cbe922da523d380eb94624dbff6ad7bf623bad97120e4385b58fe92621db2fce",
+  "certificate_sha256": "d8053bb1a79cb74d1941c7c0620bade044fd1800363acd0d8d5538cdca03e9f4",
+  "signature_matches_old": true,
+  "zipalign_16k": true,
+  "embedded_sources_match": {
+    "mobile_attendance.py": true,
+    "mobile_engine.py": true,
+    "mobile_license.py": true,
+    "mobile_network.py": true,
+    "mobile_rush.py": true,
+    "mobile_statistics.py": true
+  },
+  "device_tested": false
+}

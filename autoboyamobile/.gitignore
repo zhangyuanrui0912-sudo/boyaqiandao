@@ -1,0 +1,10 @@
+tools/android-sdk/
+tools/downloads/
+tools/gradle-*/
+tools/temp/
+tools/android-user/
+.gradle/
+app/build/
+signing/
+dist/
+**/__pycache__/

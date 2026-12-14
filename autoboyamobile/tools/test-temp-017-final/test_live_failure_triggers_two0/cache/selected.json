@@ -1,0 +1,81 @@
+{
+  "25377121": [
+    {
+      "id": 7,
+      "courseName": "美育课程7",
+      "courseNewKind2": {
+        "kindName": "美育"
+      },
+      "courseStartDate": "2026-10-16 23:00:00",
+      "courseSelectStartDate": "2000-01-01 00:00:00",
+      "courseSelectEndDate": "2099-01-01 00:00:00",
+      "courseCurrentCount": 0,
+      "courseMaxCount": 100,
+      "courseSignConfig": {
+        "signPointList": [
+          {
+            "lat": 40,
+            "lng": 116,
+            "radius": 8
+          }
+        ],
+        "signStartDate": "2026-10-16 22:50:00",
+        "signEndDate": "2026-10-16 23:20:00",
+        "signOutStartDate": "2026-10-16 23:40:00",
+        "signOutEndDate": "2026-10-17 00:10:00"
+      },
+      "courseEndDate": "2026-10-16 23:40:00",
+      "checkin": 4
+    },
+    {
+      "id": 10,
+      "courseName": "美育课程10",
+      "courseNewKind2": {
+        "kindName": "美育"
+      },
+      "courseStartDate": "2099-10-10 10:00:00",
+      "courseSelectStartDate": "2000-01-01 00:00:00",
+      "courseSelectEndDate": "2099-01-01 00:00:00",
+      "courseCurrentCount": 0,
+      "courseMaxCount": 100,
+      "courseSignConfig": {
+        "signPointList": [
+          {
+            "lat": 40,
+            "lng": 116,
+            "radius": 8
+          }
+        ],
+        "signStartDate": "2000-01-01 00:00:00",
+        "signEndDate": "2099-01-01 00:00:00",
+        "signOutStartDate": "2000-01-01 00:00:00",
+        "signOutEndDate": "2099-01-01 00:00:00"
+      }
+    },
+    {
+      "id": 11,
+      "courseName": "美育课程11",
+      "courseNewKind2": {
+        "kindName": "美育"
+      },
+      "courseStartDate": "2099-10-10 10:00:00",
+      "courseSelectStartDate": "2000-01-01 00:00:00",
+      "courseSelectEndDate": "2099-01-01 00:00:00",
+      "courseCurrentCount": 0,
+      "courseMaxCount": 100,
+      "courseSignConfig": {
+        "signPointList": [
+          {
+            "lat": 40,
+            "lng": 116,
+            "radius": 8
+          }
+        ],
+        "signStartDate": "2000-01-01 00:00:00",
+        "signEndDate": "2099-01-01 00:00:00",
+        "signOutStartDate": "2000-01-01 00:00:00",
+        "signOutEndDate": "2099-01-01 00:00:00"
+      }
+    }
+  ]
+}

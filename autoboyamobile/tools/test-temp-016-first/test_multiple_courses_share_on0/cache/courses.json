@@ -1,0 +1,77 @@
+[
+  {
+    "id": 10,
+    "courseName": "德育课程10",
+    "courseNewKind2": {
+      "kindName": "德育"
+    },
+    "courseStartDate": "2099-10-10 10:00:00",
+    "courseSelectStartDate": "2026-10-17 12:00:00",
+    "courseSelectEndDate": "2026-10-17 12:10:00",
+    "courseCurrentCount": 0,
+    "courseMaxCount": 100,
+    "courseSignConfig": {
+      "signPointList": [
+        {
+          "lat": 40,
+          "lng": 116,
+          "radius": 8
+        }
+      ],
+      "signStartDate": "2099-01-01 00:00:00",
+      "signEndDate": "2099-01-01 00:00:00",
+      "signOutStartDate": "2099-01-01 00:00:00",
+      "signOutEndDate": "2099-01-01 00:00:00"
+    }
+  },
+  {
+    "id": 11,
+    "courseName": "德育课程10",
+    "courseNewKind2": {
+      "kindName": "德育"
+    },
+    "courseStartDate": "2099-10-10 10:00:00",
+    "courseSelectStartDate": "2026-10-17 12:00:00",
+    "courseSelectEndDate": "2026-10-17 12:10:00",
+    "courseCurrentCount": 0,
+    "courseMaxCount": 100,
+    "courseSignConfig": {
+      "signPointList": [
+        {
+          "lat": 40,
+          "lng": 116,
+          "radius": 8
+        }
+      ],
+      "signStartDate": "2099-01-01 00:00:00",
+      "signEndDate": "2099-01-01 00:00:00",
+      "signOutStartDate": "2099-01-01 00:00:00",
+      "signOutEndDate": "2099-01-01 00:00:00"
+    }
+  },
+  {
+    "id": 12,
+    "courseName": "德育课程10",
+    "courseNewKind2": {
+      "kindName": "德育"
+    },
+    "courseStartDate": "2099-10-10 10:00:00",
+    "courseSelectStartDate": "2026-10-17 12:00:00",
+    "courseSelectEndDate": "2026-10-17 12:10:00",
+    "courseCurrentCount": 0,
+    "courseMaxCount": 100,
+    "courseSignConfig": {
+      "signPointList": [
+        {
+          "lat": 40,
+          "lng": 116,
+          "radius": 8
+        }
+      ],
+      "signStartDate": "2099-01-01 00:00:00",
+      "signEndDate": "2099-01-01 00:00:00",
+      "signOutStartDate": "2099-01-01 00:00:00",
+      "signOutEndDate": "2099-01-01 00:00:00"
+    }
+  }
+]
