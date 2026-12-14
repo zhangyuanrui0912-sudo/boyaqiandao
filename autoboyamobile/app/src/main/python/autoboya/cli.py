@@ -14,16 +14,15 @@ from rich.console import Console
 from rich.table import Table
 
 from . import __version__
-from .auth import AuthClient
 from .bykc import BykcClient, parse_course
 from .cache import CourseCache, preview_auto_select_courses
 from .config import LOG_FILE
-from .exceptions import CaptchaRequired, LoginError, MissingSignPoint
+from .exceptions import AuthenticationRequired, CaptchaRequired, LoginError, MissingSignPoint
 from .logging import configure_logging
 from .models import UserRecord
 from .rules import classify_selected_courses, random_point_in_radius
 from .scheduler import AutomationRunner
-from .session import call_with_reauth, ensure_bykc_client
+from .session import call_with_reauth, ensure_bykc_client, login_and_save
 from .storage import AutoBoyaStore, try_get_keyring_password, try_store_keyring_password
 
 HELP_CONTEXT = {"help_option_names": ["-h", "--help"]}
@@ -103,24 +102,10 @@ def user_remove(username: str = typer.Argument(..., help="要移除的账号。"
 def login(username: str = typer.Argument(..., help="要登录的账号。")) -> None:
     store = AutoBoyaStore()
     store.init()
-    password = password_for(store, username)
-    client = AuthClient(store)
-    captcha_value: str | None = None
     try:
-        try:
-            client.preflight_login()
-        except CaptchaRequired as exc:
-            typer.echo(f"CAPTCHA image: {exc.challenge.image_path}")
-            captcha_value = typer.prompt("CAPTCHA")
-        session = client.login(username, password, captcha=captcha_value)
-    except LoginError as exc:
-        typer.echo(f"Login failed: {exc}", err=True)
-        raise typer.Exit(1) from None
-    store.save_json(
-        f"sessions/{username}.json",
-        {"bykc_token": session.bykc_token, "cookies": session.cookies},
-        mode=0o600,
-    )
+        login_and_save(store, username, captcha_provider=prompt_captcha)
+    except Exception as exc:
+        fail_command(exc)
     typer.echo(f"Logged in {mask(username)}")
 
 
@@ -505,6 +490,8 @@ def bykc_client_for(store: AutoBoyaStore, username: str) -> BykcClient:
 
 def fail_command(exc: Exception) -> None:
     message = str(exc) or exc.__class__.__name__
+    if isinstance(exc, (AuthenticationRequired, CaptchaRequired)):
+        message += "。请运行 autoboya login <账号>"
     typer.echo(f"Command failed: {message}", err=True)
     raise typer.Exit(1) from None
 

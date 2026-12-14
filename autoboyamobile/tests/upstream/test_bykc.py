@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from autoboya.bykc import BykcClient, parse_course
-from autoboya.exceptions import CourseFull, SelectionLimitReached, SessionExpired, map_boya_error
+from autoboya.exceptions import AuthenticationRequired, CourseFull, SelectionLimitReached, SessionExpired, map_boya_error
 
 
 def test_parse_course_preserves_required_fields():
@@ -29,7 +29,8 @@ def test_parse_course_preserves_required_fields():
 
 
 def test_error_mapping():
-    assert isinstance(map_boya_error("您的会话已失效,请重新登录后再试,谢谢!"), SessionExpired)
+    assert isinstance(map_boya_error("您的会话已失效,请重新登录后再试,谢谢!"), AuthenticationRequired)
+    assert isinstance(map_boya_error("", 98005399), SessionExpired)
     assert isinstance(map_boya_error("课程容量已满"), CourseFull)
     assert isinstance(map_boya_error("已达到选课上限"), SelectionLimitReached)
 
@@ -60,7 +61,7 @@ def test_success_status_allows_success_message():
         bykc_module.BykcCrypto = original
 
 
-def test_html_login_page_response_is_session_expired():
+def test_html_login_page_requires_interactive_cas():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="<html><title>CAS Login</title><form id='loginForm'></form></html>")
 
@@ -70,8 +71,9 @@ def test_html_login_page_response_is_session_expired():
         use_vpn=False,
     )
 
-    with pytest.raises(SessionExpired, match="WebVPN session"):
+    with pytest.raises(AuthenticationRequired) as exc:
         client.query_courses()
+    assert exc.value.layer == "cas"
 
 
 def test_query_courses_reads_all_pages():

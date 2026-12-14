@@ -13,7 +13,7 @@ import mobile_rush as rush
 import mobile_attendance
 import autoboya.scheduler
 from autoboya.bykc import parse_course
-from autoboya.exceptions import CourseNotOpen, CourseFull, AlreadySelected, SelectionLimitReached, SessionExpired
+from autoboya.exceptions import CourseNotOpen, CourseFull, AlreadySelected, SelectionLimitReached
 from autoboya.models import AutomationDecision
 from test_mobile import FakeBridge
 from test_statistics import statistics, course_raw
@@ -217,22 +217,6 @@ def test_deadline_does_not_invent_absence_from_unknown_school_summary(live):
     result=mobile_attendance.attendance(parse_course(raw),'25377121',{},now=live.clock.current)
     assert result['outcome']=='unknown' and result['credit'] is None
 
-
-def test_reused_http_client_and_session_expiry_close_old_connection(live):
-    runner=engine.MobileRunner(live.runner.store)
-    closed=[];created=[]
-    def make(name):return SimpleNamespace(name=name,client=SimpleNamespace(close=lambda:closed.append(name)))
-    def ensure(*args):created.append('first');return make('first')
-    live.mp.setattr(engine,'ensure_bykc_client',ensure)
-    live.mp.setattr(engine,'force_login_bykc_client',lambda *args:make('renewed'))
-    assert runner._with_reauth('25377121',lambda c:c.name)=='first'
-    assert runner._with_reauth('25377121',lambda c:c.name)=='first'
-    assert created==['first']
-    def op(c):
-        if c.name=='first':raise SessionExpired('expired')
-        return c.name
-    assert runner._with_reauth('25377121',op)=='renewed'
-    assert closed==['first']
 
 def test_current_pause_is_rechecked_after_authentication(live):
     engine.pulse();live.clock.advance(60)

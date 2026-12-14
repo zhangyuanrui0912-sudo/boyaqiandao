@@ -19,5 +19,5 @@ try {
     & '.\tools\gradle-8.11.1\bin\gradle.bat' --no-daemon --console=plain assembleRelease
     if ($LASTEXITCODE -ne 0) { throw 'APK build failed' }
     New-Item -ItemType Directory -Force -Path (Join-Path $mobileRoot 'dist') | Out-Null
-    Copy-Item -LiteralPath '.\app\build\outputs\apk\release\app-release.apk' -Destination '.\dist\AutoBoyaMobile-0.1.7.apk'
+    Copy-Item -LiteralPath '.\app\build\outputs\apk\release\app-release.apk' -Destination '.\dist\AutoBoyaMobile-0.1.8.apk'
 } finally { Pop-Location }

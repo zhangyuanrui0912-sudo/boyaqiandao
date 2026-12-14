@@ -18,5 +18,18 @@ tests = ROOT / 'tests/upstream'
 tests.mkdir(parents=True, exist_ok=True)
 for source in sorted((SOURCE / 'tests').glob('*.py')):
     shutil.copyfile(source, tests / source.name)
-(ROOT / 'core-provenance.json').write_text(json.dumps({'source':str(SOURCE), 'version':'0.1.5', 'sha256':manifest},indent=2),encoding='utf-8')
+(ROOT / 'core-provenance.json').write_text(
+    json.dumps({
+        'source': str(SOURCE),
+        'version': '0.1.5',
+        'bundled_in': 'AutoBoyaMobile 0.1.8',
+        'authentication_reference': {
+            'repository': 'https://github.com/BUAASubnet/UBAA',
+            'branch': 'main',
+            'revision': '28b106408b6b42c6e22d0de64d0cc502e0539faf',
+        },
+        'sha256': manifest,
+    }, indent=2) + '\n',
+    encoding='utf-8',
+)
 print('Copied', len(manifest), 'unchanged source files; no desktop data copied.')

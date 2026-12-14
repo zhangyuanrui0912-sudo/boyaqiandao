@@ -1,18 +1,29 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
 import httpx
 
+from .auth import cas_service_redirect, detect_captcha, login_wall
+from .cookies import restore_cookies, use_scoped_cookies
 from .crypto import BykcCrypto
-from .exceptions import BoyaApiError, SessionExpired, map_boya_error
+from .exceptions import (
+    AlreadySelected, AuthenticationRequired, BoyaApiError, BusinessRateLimited, CaptchaRequired, CourseFull, CourseNotOpen,
+    SelectionLimitReached, SessionExpired, SignWindowClosed, WriteOutcomeUnknown, map_boya_error,
+)
+from .http import check_response, new_http_client, response_delay, school_redirect
 from .models import BoyaCourse
 from .webvpn import to_webvpn_url
 
 BYKC_BASE = "https://bykc.buaa.edu.cn/sscv"
 BYKC_REFERER = "https://bykc.buaa.edu.cn/system/course-select"
 BYKC_ORIGIN = "https://bykc.buaa.edu.cn"
+READ_APIS = frozenset({
+    "getAllConfig", "queryStudentSemesterCourseByPage", "queryCourseById",
+    "queryChosenCourse", "queryStatisticByUserId",
+})
 
 
 class BykcClient:
@@ -24,8 +35,14 @@ class BykcClient:
         cookies: list[dict[str, Any]] | None = None,
     ) -> None:
         self.token = token
-        self.client = http_client or httpx.Client(timeout=25, follow_redirects=True)
+        self.client = http_client or new_http_client()
         self.use_vpn = use_vpn
+        self.ensure_route = None
+        self.invalidate_route = None
+        self.recover_read = None
+        self.before_write = None
+        self.after_write = None
+        use_scoped_cookies(self.client)
         if cookies:
             restore_cookies(self.client, cookies)
 
@@ -37,6 +54,53 @@ class BykcClient:
         return to_webvpn_url(url) if self.use_vpn else url
 
     def call(self, api: str, payload: dict[str, Any] | str | None = None) -> dict[str, Any]:
+        if self.ensure_route:
+            self.ensure_route(self.use_vpn)
+        if api in READ_APIS:
+            try:
+                return self._call(api, payload)
+            except SessionExpired:
+                if self.recover_read is None:
+                    raise
+                return self.recover_read(self.use_vpn, lambda: self._call(api, payload))
+        # Coordinates can vary between attendance attempts. The course and action identify the write.
+        identity = ({key: payload.get(key) for key in ("courseId", "signType")}
+                    if api == "signCourseByUser" and isinstance(payload, dict) else payload)
+        key = hashlib.sha256(json.dumps([api, identity], sort_keys=True).encode()).hexdigest()
+        if self.before_write:
+            self.before_write(key)
+        try:
+            result = self._call(api, payload)
+        except SessionExpired as exc:
+            if self.invalidate_route:
+                self.invalidate_route(self.use_vpn)
+            raise WriteOutcomeUnknown() from exc
+        except (AuthenticationRequired, CaptchaRequired):
+            # Preserve any account handoff and leave the write pending if authentication interrupted it.
+            raise
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 429:
+                if self.after_write:
+                    self.after_write(key)
+                raise
+            raise WriteOutcomeUnknown() from exc
+        except httpx.TransportError as exc:
+            raise WriteOutcomeUnknown() from exc
+        except BoyaApiError as exc:
+            if exc.status == "decode_error":
+                raise WriteOutcomeUnknown() from exc
+            if self.after_write:
+                self.after_write(key)
+            raise
+        except (BusinessRateLimited, CourseFull, CourseNotOpen, SelectionLimitReached, AlreadySelected, SignWindowClosed):
+            if self.after_write:
+                self.after_write(key)
+            raise
+        if self.after_write:
+            self.after_write(key)
+        return result
+
+    def _call(self, api: str, payload: dict[str, Any] | str | None) -> dict[str, Any]:
         crypto = BykcCrypto()
         request = crypto.encrypt_request(payload or {})
         headers = {
@@ -44,24 +108,42 @@ class BykcClient:
             "Accept": "application/json",
             "Referer": self.upstream(BYKC_REFERER),
             "Origin": self.upstream(BYKC_ORIGIN),
-            "Authtoken": self.token,
             "auth_token": self.token,
             "authtoken": self.token,
             **request.headers,
         }
-        response = self.client.post(self.endpoint(api), content=request.body, headers=headers)
-        response.raise_for_status()
+        # HTTP redirects may change the POST method or replay its body. They must never carry the token.
+        response = self.client.post(self.endpoint(api), content=request.body, headers=headers, follow_redirects=False)
+        if response.status_code not in (401, 403) or response_delay(response):
+            check_response(response)
+        if response.has_redirect_location:
+            target = school_redirect(str(response.url), response.headers["location"])
+            if layer := login_wall(target):
+                if layer == "cas" and cas_service_redirect(target):
+                    raise SessionExpired("博雅需要现有 CAS 会话签发服务票据", use_vpn=self.use_vpn)
+                raise AuthenticationRequired(layer=layer)
+            raise BoyaApiError("decode_error", "学校博雅接口返回了意外跳转")
+        if detect_captcha(response.text):
+            raise CaptchaRequired(None)
+        if layer := login_wall(str(response.url), response.text):
+            raise AuthenticationRequired(layer=layer)
+        if response.status_code == 401 and "retry-after" not in response.headers:
+            raise SessionExpired("博雅业务凭证已失效", use_vpn=self.use_vpn)
+        check_response(response)
         try:
             decoded = crypto.decrypt_response(response.content)
         except Exception as exc:
-            text = response.text[:240].replace("\n", " ")
-            if looks_like_login_page(response.text):
-                raise SessionExpired("WebVPN session missing or expired; run `autoboya login <user>` again") from exc
-            raise BoyaApiError("decode_error", f"Unable to decrypt BYKC response: {text}") from exc
-        status = decoded.get("status") if isinstance(decoded, dict) else None
-        errmsg = decoded.get("errmsg") or decoded.get("msg") if isinstance(decoded, dict) else ""
+            raise BoyaApiError("decode_error", "无法解析学校博雅接口响应") from exc
+        if not isinstance(decoded, dict):
+            raise BoyaApiError("decode_error", "学校博雅接口响应格式无效")
+        status = decoded.get("status")
+        errmsg = decoded.get("errmsg") or decoded.get("msg") or ""
+        if api not in READ_APIS and (isinstance(status, bool) or not isinstance(status, (int, str)) or status == ""):
+            raise BoyaApiError("decode_error", "学校博雅写入响应缺少有效状态")
         if status not in ("0", 0, "200", 200, None):
             error = map_boya_error(str(errmsg), status)
+            if isinstance(error, SessionExpired):
+                error.use_vpn = self.use_vpn
             raise error
         return decoded
 
@@ -182,22 +264,3 @@ def parse_int(value: Any) -> int | None:
         return int(value)
     except Exception:
         return None
-
-
-def restore_cookies(client: httpx.Client, cookies: list[dict[str, Any]]) -> None:
-    for cookie in cookies:
-        name = cookie.get("name")
-        value = cookie.get("value")
-        if not isinstance(name, str) or not isinstance(value, str):
-            continue
-        client.cookies.set(
-            name,
-            value,
-            domain=cookie.get("domain") if isinstance(cookie.get("domain"), str) else None,
-            path=cookie.get("path") if isinstance(cookie.get("path"), str) else "/",
-        )
-
-
-def looks_like_login_page(text: str) -> bool:
-    head = text[:1000].lower()
-    return "<html" in head and ("cas login" in head or "loginform" in head or "sso.buaa.edu.cn" in head)

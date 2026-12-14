@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app/src/main/python'))
 import autoboya.bykc as bykc
 from autoboya.crypto import EncryptedRequest
-from autoboya.exceptions import SessionExpired
+from autoboya.exceptions import SessionExpired, WriteOutcomeUnknown
 from mobile_network import (READ_APIS, configure_client, is_transient_error,
                             network_error_message)
 
@@ -69,7 +69,7 @@ def test_repeated_timeout_propagates_original_error_after_two_attempts(network_c
 def test_mutations_and_unknown_endpoints_are_never_replayed(network_client, api, failure):
     client, outcomes, requests, _, sleeps, _ = network_client
     outcomes.extend([failure, 200])
-    with pytest.raises((httpx.HTTPStatusError, httpx.ReadTimeout)):
+    with pytest.raises(WriteOutcomeUnknown):
         client.call(api, {'id': 5})
     assert len(requests) == 1 and sleeps == []
 
@@ -80,7 +80,7 @@ def test_mutations_and_unknown_endpoints_are_never_replayed(network_client, api,
 def test_permanent_errors_and_server_delays_leave_retry_to_scheduler(network_client, failure):
     client, outcomes, requests, _, sleeps, _ = network_client
     outcomes.extend([failure, 200])
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(SessionExpired if failure == 401 else httpx.HTTPStatusError):
         client.query_courses()
     assert len(requests) == 1 and sleeps == []
 

@@ -9,11 +9,12 @@ from typing import Iterable
 
 from .cache import CourseCache
 from .config import ACTION_JOURNAL_FILE, RUN_PID_FILE, STOP_FILE
-from .exceptions import AlreadySelected, BoyaApiError, CourseFull, CourseNotOpen, SelectionLimitReached, SessionExpired
+from .exceptions import AlreadySelected, BoyaApiError, CooldownActive, CourseFull, CourseNotOpen, LoginError, SelectionLimitReached
+from .http import ServerDelay
 from .logging import log_event, mask_username
 from .models import ActionResult, AutomationDecision, BoyaCourse, UserRecord
 from .rules import has_autonomous_sign, is_auto_select_candidate, random_point_in_radius, sign_window_for
-from .session import ensure_bykc_client, force_login_bykc_client
+from .session import SessionManager
 from .storage import AutoBoyaStore
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,7 @@ class AutomationRunner:
     def __init__(self, store: AutoBoyaStore) -> None:
         self.store = store
         self.cache = CourseCache(store)
+        self.sessions = SessionManager(store)
 
     def run_forever(self) -> None:
         self.store.init()
@@ -69,6 +71,7 @@ class AutomationRunner:
                     log_event(logger, logging.ERROR, "automation loop failed", error=exc)
                 time.sleep(60)
         finally:
+            self.sessions.close()
             pid = self.store.path(RUN_PID_FILE)
             if pid.exists():
                 pid.unlink()
@@ -81,18 +84,31 @@ class AutomationRunner:
         users = [user for user in self.store.user_records() if user.enabled]
         if not users:
             return
-        pool_user = random.choice(users)
-        config, courses = self._with_reauth(
-            pool_user.username,
-            lambda client: (client.get_all_config(), client.query_courses()),
-        )
+        pool_users = random.sample(users, len(users))
+        unavailable = set()
+        for pool_user in pool_users:
+            try:
+                config, courses = self._with_reauth(
+                    pool_user.username, lambda client: (client.get_all_config(), client.query_courses()),
+                )
+                break
+            except (LoginError, CooldownActive, ServerDelay) as exc:
+                unavailable.add(pool_user.username)
+                log_event(logger, logging.WARNING, "account requests paused", user=mask_username(pool_user.username), error=exc)
+                if len(unavailable) == len(pool_users):
+                    raise
         self.cache.save_courses(courses)
         start, end = current_semester_window(config)
         for user in users:
-            selected, statistics = self._with_reauth(
-                user.username,
-                lambda client: (client.query_chosen_courses(start, end), client.query_statistics()),
-            )
+            if user.username in unavailable:
+                continue
+            try:
+                selected, statistics = self._with_reauth(
+                    user.username, lambda client: (client.query_chosen_courses(start, end), client.query_statistics()),
+                )
+            except (LoginError, CooldownActive, ServerDelay) as exc:
+                log_event(logger, logging.WARNING, "account requests paused", user=mask_username(user.username), error=exc)
+                continue
             self.cache.save_selected(user.username, selected)
             self.cache.save_statistics(user.username, statistics)
 
@@ -211,12 +227,7 @@ class AutomationRunner:
         }
 
     def _with_reauth(self, username: str, operation):
-        client = ensure_bykc_client(self.store, username)
-        try:
-            return operation(client)
-        except SessionExpired:
-            client = force_login_bykc_client(self.store, username)
-            return operation(client)
+        return self.sessions.run(username, operation)
 
     def _refresh_user_cache(self, username: str) -> None:
         def refresh(client):

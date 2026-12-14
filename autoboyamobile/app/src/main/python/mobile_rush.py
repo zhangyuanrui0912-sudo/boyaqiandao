@@ -4,7 +4,7 @@ from email.utils import parsedate_to_datetime
 import math
 
 import httpx
-from autoboya.exceptions import CourseFull, CourseNotOpen, SelectionLimitReached, BoyaApiError
+from autoboya.exceptions import CourseFull, CourseNotOpen, SelectionLimitReached, BoyaApiError, CooldownActive, WriteOutcomeUnknown
 from autoboya.rules import parse_dt, has_autonomous_sign
 
 PREPARE_SECONDS = 60
@@ -66,6 +66,10 @@ def retry_policy(exc, wall):
         return 10.0, False, False, False
     if isinstance(exc, SelectionLimitReached):
         return 0.0, True, False, False
+    if isinstance(exc, WriteOutcomeUnknown):
+        return 0.0, True, True, False
+    if isinstance(exc, CooldownActive):
+        return exc.remaining, False, False, False
     if isinstance(exc, httpx.HTTPStatusError):
         status = exc.response.status_code
         if status == 429:

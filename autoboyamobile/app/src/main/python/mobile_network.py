@@ -10,25 +10,18 @@ import time
 
 import httpx
 
-from autoboya.bykc import BykcClient
+from autoboya.bykc import BykcClient, READ_APIS
 from autoboya.logging import redact
-from autoboya.exceptions import SessionExpired, BoyaApiError
+from autoboya.exceptions import AuthenticationRequired, BoyaApiError, CaptchaRequired, CooldownActive, SessionExpired
 
 
-READ_APIS = frozenset({
-    'getAllConfig',
-    'queryStudentSemesterCourseByPage',
-    'queryCourseById',
-    'queryChosenCourse',
-    'queryStatisticByUserId',
-})
 TRANSIENT_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 READ_RETRY_SECONDS = 0.5
 
 
 def is_transient_error(exc):
     """Only transport/temporary HTTP errors, not auth or application errors."""
-    return isinstance(exc, httpx.TransportError) or (
+    return isinstance(exc, (httpx.TransportError, CooldownActive)) or (
         isinstance(exc, httpx.HTTPStatusError)
         and exc.response.status_code in TRANSIENT_STATUSES
     )
@@ -113,7 +106,7 @@ class MobileBykcClient(BykcClient):
                 self.report('当前连接失败，正在用另一条学校连接核对查询')
                 try:
                     return self._attempt(api, payload, not route)
-                except (SessionExpired, BoyaApiError):
+                except (SessionExpired, BoyaApiError, AuthenticationRequired, CaptchaRequired):
                     # Failure of an unvalidated alternative must not invalidate
                     # the original login or permit a write on that route.
                     raise exc

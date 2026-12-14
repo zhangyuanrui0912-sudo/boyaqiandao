@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 import autoboya.bykc as bykc
-from autoboya.exceptions import SessionExpired
+from autoboya.exceptions import SessionExpired, WriteOutcomeUnknown
 from test_network import network_client
 from test_rush import live, engine, posts
 
@@ -50,7 +50,7 @@ def test_mutation_never_switches_or_replays_after_timeout(network_client, api):
     client, outcomes, requests, _, _, _ = network_client
     automatic(client)
     outcomes.extend([httpx.ReadTimeout('uncertain'), 200])
-    with pytest.raises(httpx.ReadTimeout):
+    with pytest.raises(WriteOutcomeUnknown):
         client.call(api)
     assert len(requests) == 1 and client.verified_route is True
 

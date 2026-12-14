@@ -254,7 +254,7 @@ def test_heartbeat_logs_per_user_auto_check_count_only(caplog, tmp_path):
     assert "next_refresh_seconds=" not in message
 
 
-def test_refresh_once_auto_logs_in_when_session_missing(monkeypatch, tmp_path):
+def test_refresh_once_queries_through_session_manager(monkeypatch, tmp_path):
     store = AutoBoyaStore(tmp_path / ".autoboya")
     store.init()
     store.save_users([{"username": "test-user", "password_ref": "unsafe-file", "unsafe_password": True, "enabled": True}])
@@ -283,11 +283,11 @@ def test_refresh_once_auto_logs_in_when_session_missing(monkeypatch, tmp_path):
 
     seen_users = []
 
-    def fake_ensure_bykc_client(store, username, captcha_provider=None):
+    def run(_manager, username, operation):
         seen_users.append(username)
-        return FakeClient()
+        return operation(FakeClient())
 
-    monkeypatch.setattr("autoboya.scheduler.ensure_bykc_client", fake_ensure_bykc_client)
+    monkeypatch.setattr("autoboya.scheduler.SessionManager.run", run)
 
     AutomationRunner(store).refresh_once()
 
@@ -325,7 +325,7 @@ def test_select_success_refreshes_user_cache(monkeypatch, tmp_path):
         def query_statistics(self):
             return {"validCount": 1}
 
-    monkeypatch.setattr("autoboya.scheduler.ensure_bykc_client", lambda store, username, captcha_provider=None: FakeClient())
+    monkeypatch.setattr("autoboya.scheduler.SessionManager.run", lambda manager, username, operation: operation(FakeClient()))
     result = AutomationRunner(store)._select_for_user(store.user_records()[0], 1001)
 
     assert result.ok
@@ -342,7 +342,7 @@ def test_select_business_error_is_terminal(monkeypatch, tmp_path):
         def select_course(self, course_id):
             raise SelectionLimitReached("选课时间冲突")
 
-    monkeypatch.setattr("autoboya.scheduler.ensure_bykc_client", lambda store, username, captcha_provider=None: FakeClient())
+    monkeypatch.setattr("autoboya.scheduler.SessionManager.run", lambda manager, username, operation: operation(FakeClient()))
     result = AutomationRunner(store)._select_for_user(store.user_records()[0], 1001)
 
     assert not result.ok
@@ -377,7 +377,7 @@ def test_sign_success_refreshes_user_cache(monkeypatch, tmp_path):
         def query_statistics(self):
             return {"validCount": 1}
 
-    monkeypatch.setattr("autoboya.scheduler.ensure_bykc_client", lambda store, username, captcha_provider=None: FakeClient())
+    monkeypatch.setattr("autoboya.scheduler.SessionManager.run", lambda manager, username, operation: operation(FakeClient()))
     course = BoyaCourse(id=1001, sign_config={"signPointList": [{"lat": 39.981, "lng": 116.344, "radius": 8}]})
 
     result = AutomationRunner(store)._sign_for_user("test-user", course, "sign")

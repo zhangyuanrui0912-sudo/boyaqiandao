@@ -12,26 +12,19 @@ def test_login_error_is_user_facing_without_traceback(monkeypatch, tmp_path):
     store.save_unsafe_password("test-user", "secret")
     store.upsert_user(cli.UserRecord(username="test-user", password_ref="unsafe-file", unsafe_password=True))
 
-    class FailingAuthClient:
-        def __init__(self, store):
-            pass
+    def fail_login(*args, **kwargs):
+        raise LoginError("Boya token was not returned after SSO login")
 
-        def preflight_login(self):
-            return "exec"
-
-        def login(self, username, password, captcha=None):
-            raise LoginError("Boya token was not returned after SSO login")
-
-    monkeypatch.setattr(cli, "AuthClient", FailingAuthClient)
+    monkeypatch.setattr(cli, "login_and_save", fail_login)
     result = CliRunner().invoke(app, ["login", "test-user"])
 
     assert result.exit_code == 1
-    assert "Login failed" in result.output
+    assert "Boya token was not returned" in result.output
     assert "Traceback" not in result.output
     assert "secret" not in result.output
 
 
-def test_refresh_with_missing_password_is_user_facing(monkeypatch, tmp_path):
+def test_refresh_with_incomplete_session_prompts_explicit_login(monkeypatch, tmp_path):
     monkeypatch.setenv("AUTOBOYA_HOME", str(tmp_path / ".autoboya"))
     store = cli.AutoBoyaStore()
     store.init()
@@ -41,7 +34,7 @@ def test_refresh_with_missing_password_is_user_facing(monkeypatch, tmp_path):
     result = CliRunner().invoke(app, ["courses", "refresh", "--user", "test-user"])
 
     assert result.exit_code == 1
-    assert "No stored password" in result.output
+    assert "autoboya login" in result.output
     assert "Traceback" not in result.output
 
 

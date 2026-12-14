@@ -1,9 +1,4 @@
-"""Android shell for an unmodified AutoBoya core.
-
-Only platform storage/UI and the user-requested interest/category gates are implemented
-here. Authentication, wire crypto, candidate rules, random coordinates,
-failure limits, and sign API calls remain upstream code.
-"""
+"""Android storage, UI bridge and background scheduling for the shared AutoBoya core."""
 from __future__ import annotations
 
 import base64
@@ -18,20 +13,20 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from autoboya.auth import AuthClient
 from autoboya.bykc import parse_course
 from autoboya.cache import serialize_course
-from autoboya.exceptions import (CaptchaRequired, LoginError, SessionExpired, BoyaApiError,
+from autoboya.exceptions import (CaptchaRequired, CooldownActive, LoginError, BoyaApiError,
                                 AlreadySelected, CourseFull, CourseNotOpen, SelectionLimitReached)
 from autoboya.logging import redact
 from autoboya.models import UserRecord, ActionResult, AutomationDecision
 from autoboya.scheduler import AutomationRunner, journal_key, course_matches_user_campus
-from autoboya.session import save_session, ensure_bykc_client, force_login_bykc_client
+from autoboya.session import SessionManager
 from autoboya.storage import AutoBoyaStore
 from mobile_statistics import category_statistics, enrollment_exclusion
 from mobile_attendance import attendance, course_key
 from mobile_license import verify_code
-from mobile_rush import RetryGate, semester_window, rush_phase, rush_eligible, opening, retry_after
+from mobile_rush import RetryGate, semester_window, rush_phase, rush_eligible, opening
+from autoboya.http import ServerDelay
 from autoboya.rules import parse_dt, has_autonomous_sign
 from mobile_network import configure_client, is_transient_error, network_error_message
 
@@ -105,7 +100,7 @@ class MobileRunner(AutomationRunner):
     """Keep a semester scope and preserve accepted actions if a later read fails."""
     def __init__(self, store):
         super().__init__(store)
-        self.clients = {}
+        self.sessions = SessionManager(store, configure=_configure_connection, now=lambda: time.time())
         self.gates = {}
         self.defer_refresh = False
         self.automatic = False
@@ -120,11 +115,9 @@ class MobileRunner(AutomationRunner):
         try:
             result = operation()
         except Exception as exc:
-            if is_transient_error(exc):
+            if is_transient_error(exc) and not isinstance(exc, (CooldownActive, ServerDelay)):
                 failures = state.get('failures', 0) + 1
                 delay = min(300, 60 * 2 ** min(failures - 1, 3))
-                if isinstance(exc, httpx.HTTPStatusError) and exc.response.headers.get('Retry-After'):
-                    delay = max(delay, retry_after(exc.response.headers['Retry-After'], time.time()))
                 message = network_error_message(exc)
                 self.read_failures[key] = dict(failures=failures, until=time.monotonic()+delay, message=message)
                 _bridge.log(f'{key[1]}失败：{message}；约 {math.ceil(delay)} 秒后自动重试')
@@ -138,33 +131,23 @@ class MobileRunner(AutomationRunner):
         return self.gates[username]
 
     def close_clients(self):
-        for client in self.clients.values():
-            client.client.close()
-        self.clients.clear()
+        self.sessions.close()
         self.read_failures.clear()
 
-    def _with_reauth(self, username, operation):
-        remaining = self.gate(username).state.get('server_until', 0) - time.time()
+    def server_until(self, username):
+        return max(self.gate(username).state.get('server_until', 0), self.sessions.retry_until(username))
+
+    def _check_server_wait(self, username):
+        remaining = self.server_until(username) - time.time()
         if remaining > 0:
-            raise RefreshDeferred(f'学校要求暂缓请求；约 {math.ceil(remaining)} 秒后自动重试')
+            raise CooldownActive(remaining)
+
+    def _with_reauth(self, username, operation):
+        self._check_server_wait(username)
         try:
-            if username not in self.clients:
-                self.clients[username] = _configure_connection(ensure_bykc_client(self.store, username))
-            client = self.clients[username]
-            try:
-                return operation(client)
-            except SessionExpired:
-                client.client.close()
-                self.clients.pop(username, None)
-                self.clients[username] = _configure_connection(force_login_bykc_client(self.store, username))
-                return operation(self.clients[username])
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code == 429 or (exc.response.status_code == 503 and exc.response.headers.get('Retry-After')):
-                gate = self.gate(username)
-                gate.state['global_until'] = max(gate.state.get('global_until', 0),
-                    time.time() + retry_after(exc.response.headers.get('Retry-After'), time.time()))
-                gate.state['server_until'] = gate.state['global_until']
-                gate.save()
+            return self.sessions.run(username, operation)
+        except LoginError as exc:
+            _require_auth(exc)
             raise
 
     def _refresh_user_cache(self, username):
@@ -179,7 +162,7 @@ class MobileRunner(AutomationRunner):
                     if not detail or not detail.sign_config.get('signOutEndDate'):
                         try:
                             detail = client.query_course_detail(course.id)
-                        except httpx.HTTPStatusError:
+                        except (httpx.HTTPStatusError, httpx.TransportError, CooldownActive, LoginError):
                             raise
                         except Exception:
                             detail = None
@@ -269,8 +252,8 @@ class MobileRunner(AutomationRunner):
             return ActionResult(user.username, 'select', course_id, False, str(exc))
         except AlreadySelected:
             pass  # Explicit server confirmation; do not count it as a failure.
-        except (LoginError, CaptchaRequired) as exc:
-            _bridge.put('auth_needed', True)
+        except LoginError as exc:
+            _require_auth(exc)
             return ActionResult(user.username, 'select', course_id, False, str(exc))
         except Exception as exc:
             gate.failure(course, exc)
@@ -327,7 +310,7 @@ class MobileRunner(AutomationRunner):
     def execute_decisions(self, decisions):
         results = []
         for decision in decisions:
-            if self.gate(_account()).state.get('server_until', 0) > time.time():
+            if _flag('auth_needed') or self.server_until(_account()) > time.time():
                 break
             if decision.action != 'select':
                 results.extend(super().execute_decisions([decision]))
@@ -408,6 +391,14 @@ def _captcha(exc):
             'message': '请填写学校验证码后继续登录'}
 
 
+def _require_auth(exc):
+    already_paused = _flag('auth_needed')
+    _bridge.put('auth_needed', True)
+    if not already_paused:
+        message = '学校要求输入验证码' if isinstance(exc, CaptchaRequired) else '学校要求重新登录'
+        _bridge.emit('auth', message, '点击打开学校登录页，完成认证后继续查询', 0)
+
+
 def _begin_login(args):
     global _pending
     username = str(args.get('username', '')).strip()
@@ -420,11 +411,13 @@ def _begin_login(args):
     if not password:
         raise ValueError('请输入密码')
     previous = _account()
-    if isinstance(_runner, MobileRunner):
-        _runner.close_clients()
-    _bridge.put('login_ok', False)
-    _bridge.put('auth_needed', True)
+    _runner._check_server_wait(username)
+    if _pending is not None and _pending != username:
+        _runner.sessions.cancel_login(_pending)
+        _pending = None
     if previous != username:
+        _runner.read_failures.clear()
+        _bridge.put('login_ok', False)
         _runner.cache.save_courses([])
         _store.save_json('cache/selected.json', {})
         _bridge.put('courses', '[]')
@@ -438,31 +431,40 @@ def _begin_login(args):
     _bridge.saveSecure('password_' + username, password)
     # This app intentionally has one active account.
     _store.save_users([asdict(UserRecord(username, password_ref='android-keystore', campus=args.get('campus', '北京'))) ])
-    client = AuthClient(_store)
-    _pending = (client, username, password)
+    _pending = username
     try:
-        client.preflight_login()
+        _runner.sessions.start_login(username, password, use_vpn=str(_bridge.text('network_mode', 'auto')) != 'direct')
     except CaptchaRequired as exc:
-        return _captcha(exc)
-    return _complete_login({'captcha': ''})
+        _require_auth(exc)
+        if exc.challenge is not None:
+            return _captcha(exc)
+        raise
+    return _login_succeeded(username)
 
 
 def _complete_login(args):
-    global _pending, _last_refresh
     if _pending is None:
         raise LoginError('登录过程已结束，请重新输入账号密码')
-    client, username, password = _pending
+    _runner._check_server_wait(_pending)
     try:
-        session = client.login(username, password, captcha=str(args.get('captcha', '')).strip() or None)
+        _runner.sessions.complete_login(_pending, str(args.get('captcha', '')))
     except CaptchaRequired as exc:
-        return _captcha(exc)
-    save_session(_store, session)
+        if exc.challenge is not None:
+            return _captcha(exc)
+        raise
+    return _login_succeeded(_pending)
+
+
+def _login_succeeded(username):
+    global _pending, _last_refresh, _next_normal, _prepared
     _bridge.put('auth_needed', False)
     _bridge.put('login_ok', True)
     _bridge.put('licensed_' + username, True)
     _bridge.put('error', '')
+    _bridge.put('refresh_error', '')
     _pending = None
-    _last_refresh = 0.0
+    _runner.read_failures.clear()
+    _last_refresh, _next_normal, _prepared = 0.0, 0.0, {}
     _bridge.log('学校登录成功')
     return {'ok': True, 'message': '登录成功，请返回首页刷新课程'}
 
@@ -647,8 +649,8 @@ def _refresh_statistics():
         _bridge.put('statistics_error', network_error_message(exc))
         if not isinstance(exc, RefreshDeferred):
             _bridge.log('考勤核对失败，暂缓报名：' + network_error_message(exc))
-        if isinstance(exc, (LoginError, SessionExpired)):
-            _bridge.put('auth_needed', True)
+        if isinstance(exc, LoginError):
+            _require_auth(exc)
         return False
 
 
@@ -734,7 +736,7 @@ def tick(force=False):
     for decision in decisions:
         if not _flag('monitor_enabled'):
             break
-        if isinstance(_runner, MobileRunner) and _runner.gate(_account()).state.get('server_until', 0) > time.time():
+        if _flag('auth_needed') or (isinstance(_runner, MobileRunner) and _runner.server_until(_account()) > time.time()):
             break
         # Re-check user choice immediately before entering the unchanged core executor.
         if decision.action == 'select' and (not _flag('auto_select', True) or str(_bridge.intent(decision.course_id)) != 'want'):
@@ -775,9 +777,6 @@ def _report_results(results):
             when = course.course_start if course else '请查看已选列表'
             title = '已自动报名：' + name if result.action == 'select' else '签到/签退接口返回成功：' + name
             _bridge.emit('result', title, f'{name}\n上课：{when}\n{result.action} 接口返回成功，请以学校记录为准', result.course_id)
-        elif 'CAPTCHA' in result.message or '验证码' in result.message or 'No stored password' in result.message:
-            _bridge.put('auth_needed', True)
-            _bridge.emit('attention', '需要重新登录', '请打开 App 处理验证码，签到监测服务仍保留，但请求暂无法完成', result.course_id)
 
 
 def _rush_candidates():
@@ -800,10 +799,12 @@ def _rush_key(course):
 
 
 def _pulse_delay():
+    if _flag('auth_needed'):
+        return 60000
     now, mono = datetime.now(), time.monotonic()
     delay = 60.0 if _opening_priority() else min(60.0, max(0.001, _next_normal - mono))
     gate = _runner.gate(_account())
-    cooldown = gate.state.get('global_until', 0) - time.time()
+    cooldown = max(gate.state.get('global_until', 0), _runner.server_until(_account())) - time.time()
     if cooldown > 0:
         return max(1, math.ceil(min(60.0, max(0.001, cooldown)) * 1000))
     for course in _rush_candidates():
@@ -826,7 +827,7 @@ def _pulse_delay():
 
 
 def _opening_priority(lead=5):
-    if not _flag('auto_select', True) or not _flag('monitor_enabled'):
+    if _flag('auth_needed') or not _flag('auto_select', True) or not _flag('monitor_enabled'):
         return False
     wall = time.time()
     return any(k[0] == _account() and value.get('ready') and
@@ -850,7 +851,7 @@ def pulse():
     if _pulse_account != _account():
         _next_normal, _prepared, _pulse_account = 0.0, {}, _account()
     gate = _runner.gate(_account())
-    if gate.state.get('global_until', 0) > time.time():
+    if max(gate.state.get('global_until', 0), _runner.server_until(_account())) > time.time():
         _bridge.put('enrollment_mode', '等待下一次允许请求')
         return _pulse_response()
     now = datetime.now()
@@ -897,11 +898,11 @@ def pulse():
             for c in pending:
                 _prepared[_rush_key(c)] = {'ready': False, 'retry_at': time.monotonic()+10,
                                            'expires': opening(c).timestamp()+60}
-            if isinstance(exc, (LoginError, SessionExpired)):
-                _bridge.put('auth_needed', True)
+            if isinstance(exc, LoginError):
+                _require_auth(exc)
             # A read outage must not skip due attendance work. Respect an
             # explicit server cooldown and preserve successful action journals.
-            if not _flag('auth_needed') and gate.state.get('server_until', 0) <= time.time() and time.monotonic() >= _next_normal:
+            if not _flag('auth_needed') and _runner.server_until(_account()) <= time.time() and time.monotonic() >= _next_normal:
                 _runner.defer_refresh = True
                 try:
                     actions = [d for d in _runner.scan_once() if d.action != 'select']
@@ -1001,7 +1002,7 @@ def dispatch(command, arguments='{}'):
     with _lock:
         try:
             args = json.loads(str(arguments))
-            if command not in ('pulse', 'license') and _opening_priority(5 if command == 'snapshot' else 60):
+            if command not in ('pulse', 'license', 'login', 'captcha') and _opening_priority(5 if command == 'snapshot' else 60):
                 return json.dumps({'ok': False, 'message': '临近报名开放，正在优先抢课，请稍后再操作'}, ensure_ascii=False)
             if command == 'license':
                 valid = verify_code(args.get('code', ''))
@@ -1059,7 +1060,6 @@ def dispatch(command, arguments='{}'):
                 _publish()
             if not isinstance(exc, RefreshDeferred):
                 _bridge.log('暂时无法连接学校：' + message if is_transient_error(exc) else '任务异常：' + message)
-            if isinstance(exc, (LoginError, SessionExpired)):
-                _bridge.put('auth_needed', True)
-                _bridge.emit('attention', '学校登录需要处理', '请打开登录页处理密码或验证码', 0)
+            if isinstance(exc, LoginError) and (command not in {'login', 'captcha'} or not _flag('login_ok')):
+                _require_auth(exc)
             return json.dumps({'ok': False, 'message': message, 'license_required': isinstance(exc, LicenseRequired)}, ensure_ascii=False)

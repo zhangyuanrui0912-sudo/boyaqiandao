@@ -171,21 +171,6 @@ def test_rush_preparation_failure_keeps_attendance_and_recovers_catalog(live):
     assert live.bridge.values.get('statistics_error', '') == ''
 
 
-def test_catalog_rate_limit_does_not_fall_through_to_personal_reads(live):
-    # Restore the real wrapper to verify its account-wide HTTP 429 handling.
-    live.mp.setattr(live.runner, '_with_reauth',
-                   engine.MobileRunner._with_reauth.__get__(live.runner))
-    live.mp.setattr(engine, 'ensure_bykc_client', lambda *args: live.client)
-    fail_catalog(live, http_error(429, {'Retry-After': '90'}))
-    with pytest.raises((httpx.HTTPStatusError, engine.RefreshDeferred)):
-        live.runner.refresh_once()
-    assert [c[0] for c in live.calls] == ['courses']
-    assert live.runner.gate(ACCOUNT).state['server_until'] == live.clock.time() + 90
-    live.clock.advance(89)
-    engine.pulse()
-    assert [c[0] for c in live.calls] == ['courses']
-
-
 def test_manual_refresh_failure_schedules_recovery(live):
     healthy = live.client.query_courses
     fail_catalog(live, http_error())

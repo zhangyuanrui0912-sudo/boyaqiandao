@@ -34,11 +34,14 @@ public final class Notices {
     }
     public static void emit(Context c,String kind,String title,String message,int id) {
         channels(c);
-        String page="discovery".equals(kind)?"courses":"attention".equals(kind)?"settings":"selected";
+        boolean auth="auth".equals(kind);
+        PendingIntent target=auth
+                ? PendingIntent.getActivity(c,92,new Intent(c,LoginActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE)
+                : open(c,id,"discovery".equals(kind)?"courses":"attention".equals(kind)?"settings":"selected");
         try {
-            Notification n=new Notification.Builder(c,kind).setSmallIcon(R.drawable.ic_boya).setContentTitle(title)
+            Notification n=new Notification.Builder(c,auth?"attention":kind).setSmallIcon(R.drawable.ic_boya).setContentTitle(title)
                     .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
-                    .setAutoCancel(true).setContentIntent(open(c,id,page)).build();
+                    .setAutoCancel(true).setContentIntent(target).build();
             c.getSystemService(NotificationManager.class).notify(Math.abs((kind+":"+id).hashCode()),n);
         } catch(SecurityException ignored) { new Store(c).put("notification_warning",true); }
     }

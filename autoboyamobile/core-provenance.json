@@ -1,22 +1,29 @@
 {
   "source": "C:\\Users\\Lenovo\\Desktop\\\u535a\u96c5\u8bfe\u7a0b\\AutoBoya",
   "version": "0.1.5",
+  "bundled_in": "AutoBoyaMobile 0.1.8",
+  "authentication_reference": {
+    "repository": "https://github.com/BUAASubnet/UBAA",
+    "branch": "main",
+    "revision": "28b106408b6b42c6e22d0de64d0cc502e0539faf"
+  },
   "sha256": {
     "__init__.py": "acf49f5a021eab661654fc8448e030081b7cbdfb6c4e9224b8b0060c4cf24507",
     "__main__.py": "3129adff95e0f38b87ab34cddfc27082c7892bcaec267ff5d40f160fdf55b44a",
-    "auth.py": "1a61345cc0a68148ce08b6ba8b1b87482be6ba1db28d1ec28d4c0a7a9319b5e5",
-    "bykc.py": "3f010d981a18fafebb3b691e8a9312815b67874c30a7c398c9da862f92d55ff4",
+    "auth.py": "9e02d2c7f265456551719345761fdcaa7f99914b6687204a97516513a65616e9",
+    "bykc.py": "5d0d48b3e68cfd4f0e9887510e1c8d15edfb067121391a657759ca14868976cf",
     "cache.py": "fcdadd08f0b0d2419f2f362c52ada9dc4ab1195262d08704a96eb83e4258b5a5",
-    "cli.py": "3c2ebd04c39af287327029d9366a20e2f71e7f3b415133771b8cee9c9cdc59aa",
+    "cli.py": "5e85babc15b79f217e51fa4bcb5616edfc596eb40cdeb7e9b219b672b011adc2",
     "config.py": "24e3d87073975c130e69064759b50e6c5aabba0355c17842a8f0894025479434",
+    "cookies.py": "4473ac99db0fc1ceb147d0ea7ade10fa1a6a6b83b9593b216d4bc6370f82276a",
     "crypto.py": "87aee78a5ada46acd85aa7645c59534a32df5b0152e0cf3d19f290ad9e2b9272",
-    "exceptions.py": "ea4b2414a0bdee225dbccb19171d20751fa15d457fb7f8cf8deab1d707011ce1",
-    "http.py": "700943e2a2e8260433d15a07af9ee0f11ff629af594b53a4482f8bc246ba6089",
+    "exceptions.py": "a85bc7f14e40d9e84910ad295aae5be36ed0dd1bb97c7332a538ee2f92449c8a",
+    "http.py": "18fe13ffaede80e5368cc4e8e0abe0f097c00d7d032e23db78c84f6ddbd916b2",
     "logging.py": "f4641d55652ce7b338318e02f45db047f7ca3b40c33272558d1f0cedae18c2e0",
     "models.py": "40b9f9962d6628a7fbbea8e24310f156fa56d8dc30757c22cc7a33b33a3f78f9",
     "rules.py": "31e08ba231f60756adcbc623f35df6d9a77c9e31b3c2cb728c4e5908ad718e43",
-    "scheduler.py": "d211405c691c490b97cdf835eec67cd13acdb54e088a5dda044e9fe6e59aae3f",
-    "session.py": "84233e23685e260b70f5a0eaa446c3aa0564370cf7080aef3168cb057f791136",
+    "scheduler.py": "7d142bfb7399aa1c7ad662fcad05b8440b4cf19133ddc56f1ceebfcb55a51546",
+    "session.py": "54916f15de84beac1c2e9f3b3f3ddefa8c93a21b4191e1fd4d6080898bafb5e1",
     "storage.py": "3952f5f08d4f1e39b3d15d7f317fd97f9d62a0fa2b659df10795ac6b4d1b2e7f",
     "webvpn.py": "9939357043243bb4cd653af70834c2d5cd2cc90648b7d1a74a87f3743684c7aa"
   }
